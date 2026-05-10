@@ -1,0 +1,101 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id           Int        @id @default(autoincrement())
+  email        String     @unique @db.VarChar(255)
+  passwordHash String     @map("password_hash") @db.VarChar(255)
+  nombre       String     @db.VarChar(255)
+  plan         Plan       @default(free)
+  createdAt    DateTime   @default(now()) @map("created_at")
+  businesses   Business[]
+
+  @@map("users")
+}
+
+enum Plan {
+  free
+  starter
+  pro
+}
+
+model Business {
+  id        Int            @id @default(autoincrement())
+  name      String         @db.VarChar(255)
+  category  String?        @db.VarChar(100)
+  userId    Int            @map("user_id")
+  createdAt DateTime       @default(now()) @map("created_at")
+
+  user    User           @relation(fields: [userId], references: [id])
+  sources ReviewSource[]
+  reviews Review[]
+  reports Report[]
+
+  @@map("businesses")
+}
+
+model ReviewSource {
+  id          Int       @id @default(autoincrement())
+  url         String    @db.Text
+  platform    Platform
+  businessId  Int       @map("business_id")
+  lastScraped DateTime? @map("last_scraped")
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  @@map("review_sources")
+}
+
+enum Platform {
+  google
+  mercadolibre
+  tripadvisor
+  facebook
+}
+
+model Review {
+  id             Int       @id @default(autoincrement())
+  text           String    @db.Text
+  rating         Float?
+  author         String?   @db.VarChar(255)
+  platform       Platform
+  sentimentScore Float?    @map("sentiment_score")
+  sentimentLabel String?   @map("sentiment_label") @db.VarChar(20)
+  themes         String[]  @default([])
+  reviewDate     DateTime? @map("review_date")
+  businessId     Int       @map("business_id")
+  sourceUrl      String?   @map("source_url") @db.Text
+  createdAt      DateTime  @default(now()) @map("created_at")
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  alerts   Alert[]
+
+  @@map("reviews")
+}
+
+model Report {
+  id          Int      @id @default(autoincrement())
+  summaryJson Json     @map("summary_json")
+  businessId  Int      @map("business_id")
+  generatedAt DateTime @default(now()) @map("generated_at")
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  @@map("reports")
+}
+
+model Alert {
+  id       Int      @id @default(autoincrement())
+  type     String   @db.VarChar(50)
+  reviewId Int      @map("review_id")
+  sentAt   DateTime @default(now()) @map("sent_at")
+
+  review Review @relation(fields: [reviewId], references: [id])
+
+  @@map("alerts")
+}
