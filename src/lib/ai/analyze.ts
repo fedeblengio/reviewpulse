@@ -1,13 +1,15 @@
 import OpenAI from "openai";
 
-const openai = new OpenAI();
+function getOpenAI() {
+  return new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
+}
 
 export async function analyzeSentiment(
   reviews: { id: number; text: string }[]
 ) {
   if (reviews.length === 0) return [];
 
-  const response = await openai.chat.completions.create({
+  const response = await getOpenAI().chat.completions.create({
     model: "gpt-4o-mini",
     messages: [
       {
@@ -56,7 +58,7 @@ export async function generateWeeklyReport(
     themes: string[];
   }[]
 ): Promise<ReportData> {
-  const response = await openai.chat.completions.create({
+  const response = await getOpenAI().chat.completions.create({
     model: "gpt-4o-mini",
     messages: [
       {
